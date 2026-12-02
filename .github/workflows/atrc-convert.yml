@@ -27,11 +27,22 @@ jobs:
           mkdir -p output
 
           # 逻辑1：用户指定了文件名，就只处理这个文件
-          if [ -n "$INPUT_NAME" ] && [ -f "$INPUT_NAME" ]; then
+          if [ -n "$INPUT_NAME" ]; then
+            if [ ! -f "$INPUT_NAME" ]; then
+              echo "错误：指定的文件不存在: $INPUT_NAME"
+              exit 1
+            fi
             FILES=("$INPUT_NAME")
-          # 逻辑2：留空，自动找仓库根目录所有.atrc文件
+          # 逻辑2：留空，自动找仓库根目录所有 .atrc 文件
+          # 注意：macOS 自带 Bash 3.2 不支持 mapfile，这里用 glob 数组
           else
-            mapfile -t FILES < <(find . -maxdepth 1 -name "*.atrc" -type f)
+            shopt -s nullglob
+            FILES=(./*.atrc)
+          fi
+
+          if [ ${#FILES[@]} -eq 0 ]; then
+            echo "错误：仓库根目录没有找到 .atrc 文件"
+            exit 1
           fi
 
           echo "=== 待处理atrc文件列表 ==="
